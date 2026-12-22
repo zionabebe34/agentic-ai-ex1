@@ -1,112 +1,120 @@
-# מטלה 1: צ׳אט אישי עם מעריך תשובות ולולאת שיפור (Actor–Critic)
+# Personal Digital-Twin Chat with Actor–Critic Evaluation Loop
 
-יישום צ׳אט בעברית המייצג אדם על בסיס מקורות רקע אישיים ומקצועיים (`data/linkedin.txt` ו-`data/summary.txt` – פרופיל לדוגמה של דניאל כהן).  
-בכל שאלת משתמש מופעלת לולאת **Actor–Critic** בזמן הרצה (עד 3 ניסיונות):
-- **Actor (יוצר התשובה):** מפיק טיוטת תשובה על בסיס מקורות הרקע והיסטוריית השיחה.
-- **Critic (מעריך התשובות):** בודק את הטיוטה מול מקורות הרקע וארבעת הקריטריונים, ומחזיר פלט מובנה המאומת באמצעות סכמת **Pydantic** (`Evaluation`).
+A Hebrew-language personal chat application representing a digital twin grounded strictly in personal and professional background documents (`data/linkedin.txt` and `data/summary.txt` — sample profile for Daniel Cohen).
 
----
+For every user query, the system runs a runtime **Actor–Critic** quality-assurance loop (up to 3 attempts):
+- **Actor (Response Generator):** Drafts a grounded, first-person response in Hebrew using the background sources and conversation history.
+- **Critic (Response Evaluator):** Evaluates the draft against the source documents and four strict criteria (factual grounding, relevance, missing-information handling, and clarity), returning structured output validated via a **Pydantic** schema (`Evaluation`). If rejected, actionable feedback is fed back to the Actor for iterative refinement.
 
-## 1. דרישות מערכת וגרסת Python
-- **גרסת Python:** `Python 3.12` ומעלה (נבדק ואומת על `Python 3.12.12`).
-- **מפתחות API נדרשים:**
-  - `OPENAI_API_KEY` – עבור מודל היוצר (Actor).
-  - `GEMINI_API_KEY` (או `GOOGLE_API_KEY`) – עבור מודל המעריך (Critic).
+![Gradio Chat and Audit Log Interface](screenshots/screenshots-gradio.jpg)
 
 ---
 
-## 2. המודלים וההגדרות ששימשו בניסוי
-כל ההגדרות מרוכזות בקובץ `config.py` ובקובץ `workflow.py`:
+## 1. Requirements & Prerequisites
 
-| רכיב | ספק | שם המודל | הגדרות קריאה |
+- **Python:** `3.12+` (tested and verified on `Python 3.12.12`)
+- **API Keys:**
+  - `OPENAI_API_KEY` — used by the Actor model.
+  - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) — used by the Critic model.
+
+---
+
+## 2. Models & Configuration
+
+All model settings and paths are centralized in `config.py` and `workflow.py`:
+
+| Component | Provider | Model | Runtime Settings |
 | :--- | :--- | :--- | :--- |
-| **Actor (יוצר התשובה)** | OpenAI | `gpt-4o-mini` | `temperature=0.2` |
-| **Critic (מעריך התשובה)** | Google Gemini (OpenAI-compatible endpoint) | `gemini-3.5-flash-lite` | `temperature=0.0`, `response_format=Evaluation` |
-| **לולאת שיפור** | Python (`workflow.py`) | – | `MAX_ATTEMPTS = 3` לכל שאלת משתמש |
+| **Actor (Generator)** | OpenAI | `gpt-4o-mini` | `temperature=0.2` |
+| **Critic (Evaluator)** | Google Gemini (OpenAI-compatible endpoint) | `gemini-3.5-flash-lite` | `temperature=0.0`, `response_format=Evaluation` |
+| **Refinement Loop** | Python (`workflow.py`) | — | `MAX_ATTEMPTS = 3` per user query |
 
 ---
 
-## 3. מבנה התיקייה והקבצים
+## 3. Project Structure
+
 ```text
-ex1/
-├── config.py                     # הגדרות מודלים, נתיבים וטעינת משתני סביבה ומקורות רקע
-├── actor.py                      # יוצר התשובה (Actor): System Prompt, ניהול היסטוריה ותיקון לפי משוב
-├── critic.py                     # מעריך התשובות (Critic): מודל Evaluation ב-Pydantic ואימות הפלט
-├── workflow.py                   # לולאת Actor–Critic (עד 3 ניסיונות) וכתיבת יומן ביצוע JSON
-├── app.py                        # ממשק משתמש בעברית ב-Gradio (צ׳אט + פאנל יומן בדיקה נפרד)
-├── run_experiments.py            # הרצה אוטומטית של 5 תרחישי הניסוי (חלק ד)
+.
+├── config.py                     # Model configuration, paths, env & source loading
+├── actor.py                      # Actor: system prompt, history normalization, feedback-driven revision
+├── critic.py                     # Critic: Pydantic Evaluation schema, evaluation prompt & error handling
+├── workflow.py                   # Actor–Critic loop (up to 3 attempts) & JSON audit logging
+├── app.py                        # Hebrew RTL Gradio UI (chat view + separate Audit Log panel)
+├── run_experiments.py            # Automated runner for 5 evaluation scenarios
 ├── data/
-│   ├── linkedin.txt              # מידע מקצועי מתוך פרופיל LinkedIn (פרופיל לדוגמה)
-│   └── summary.txt               # סיכום אישי בהיקף של כחצי עמוד (פרופיל לדוגמה)
+│   ├── linkedin.txt              # Sample LinkedIn professional profile
+│   └── summary.txt               # Sample personal background summary
 ├── results/
-│   ├── llm_scenarios_log.json    # יומן JSON של תרחישים 1–4 מול מודלי השפה
-│   ├── mock_control_flow_log.json# יומן JSON של תרחיש 5 (בדיקת זרימת בקרה עם מעריך מדומה)
-│   └── scenarios_report.md       # דוח מרוכז וקריא של כל 5 התרחישים
-├── logs/
-│   └── audit_log.json            # יומן הבדיקה הנשמר בזמן שיחה חיה בממשק Gradio
-├── screenshots/                  # צילומי מסך של ממשק הצ׳אט ויומן הבדיקה (ללא מפתחות סודיים)
-├── requirements.txt              # הגדרת חבילות ותלויות
-├── .env.example                  # קובץ דוגמה למשתני סביבה (ללא מפתחות סודיים)
-└── REPORT.md                     # דוח קצר (עד 2 עמודים) + תרשים הארכיטקטורה של המימוש
+│   ├── llm_scenarios_log.json    # JSON log for live LLM scenarios (1–4)
+│   ├── mock_control_flow_log.json# JSON log for control-flow test with mock evaluator (5)
+│   └── scenarios_report.md       # Human-readable summary report of all 5 scenarios
+├── screenshots/                  # UI and JSON audit log screenshots
+├── requirements.txt              # Python package dependencies
+├── .env.example                  # Environment variables template (no secrets)
+└── REPORT.md                     # Technical report & system architecture diagram (Hebrew)
 ```
 
 ---
 
-## 4. התקנה והגדרת הסביבה
+## 4. Setup & Installation
 
-### שלב א: הגדרת משתני סביבה (`.env`)
-העתיקו את קובץ הדוגמה `.env.example` לקובץ `.env` והזינו בו את מפתחות הגישה שלכם:
+### Step 1: Configure Environment Variables (`.env`)
+
+Copy `.env.example` to `.env` and populate your API keys:
+
 ```bash
 cp .env.example .env
 ```
-תוכן הקובץ `.env`:
+
 ```env
 OPENAI_API_KEY=your_actual_openai_key
 GEMINI_API_KEY=your_actual_gemini_key
 ```
 
-### שלב ב: התקנת התלויות
-ניתן להריץ באמצעות **`uv`** (מומלץ ומהיר) או באמצעות סביבה וירטואלית רגילה (`venv` + `pip`):
+### Step 2: Install Dependencies
 
-**אפשרות 1 – באמצעות `venv` ו-`pip` סטנדרטיים:**
+You can run the project with **`uv`** (recommended) or a standard Python virtual environment (`venv` + `pip`):
+
+**Option 1 — Standard `venv` + `pip`:**
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-**אפשרות 2 – הרצה ישירה באמצעות `uv` (ללא צורך ביצירת סביבה ידנית):**
+**Option 2 — Direct execution with `uv` (no manual venv needed):**
 ```bash
-uv run --with-requirements requirements.txt python config.py
+uv run --no-project --with-requirements requirements.txt python config.py
 ```
 
 ---
 
-## 5. הפעלת הצ׳אט והרצת הבדיקות
+## 5. Usage
 
-### א. בדיקת תקינות הגדרות ומפתחות
+### Verify Configuration & API Keys
 ```bash
 python config.py
-# או עם uv:
-uv run --with-requirements requirements.txt python config.py
+# or with uv:
+uv run --no-project --with-requirements requirements.txt python config.py
 ```
 
-### ב. הפעלת ממשק הצ׳אט בעברית (Gradio)
+### Launch the Gradio Chat UI
 ```bash
 python app.py
-# או עם uv:
-uv run --with-requirements requirements.txt python app.py
+# or with uv:
+uv run --no-project --with-requirements requirements.txt python app.py
 ```
-היישום ייפתח בדפדפן בכתובת המקומית `http://127.0.0.1:7860`.  
-בחלק הימני מוצגת השיחה למשתמש (שאלות ותשובות סופיות בלבד), ובחלק השמאלי מוצג **יומן הבדיקה הנפרד** עם כל הטיוטות והמשוב מהמעריך.
+The app opens locally at `http://127.0.0.1:7860`:
+- **Right panel:** User-facing conversation (only approved final responses or safe fallback messages).
+- **Left panel:** Separate **Audit Log** showing every candidate draft, Critic decision, and revision feedback (both formatted Markdown and raw JSON).
 
-### ג. הרצת חמשת תרחישי הניסוי (חלק ד)
+### Run the 5 Evaluation Scenarios
 ```bash
 python run_experiments.py
-# או עם uv:
-uv run --with-requirements requirements.txt python run_experiments.py
+# or with uv:
+uv run --no-project --with-requirements requirements.txt python run_experiments.py
 ```
-הסקריפט יריץ את כל 5 התרחישים וייצור מחדש את הקבצים בתיקייה `results/`:
-- `results/llm_scenarios_log.json` – תוצאות מודלי השפה האמיתיים (תרחישים 1–4).
-- `results/mock_control_flow_log.json` – תוצאות בדיקת זרימת הבקרה עם מעריך מדומה (תרחיש 5).
-- `results/scenarios_report.md` – סיכום מפורט של הקלט, יומן הניסיונות, הפלט למשתמש והתאמה לציפייה.
+This executes all 5 scenarios (grounded Q&A, multi-turn follow-up, missing-information honesty, forced hallucination rejection & refinement, and max-attempts control-flow stop) and regenerates:
+- `results/llm_scenarios_log.json`
+- `results/mock_control_flow_log.json`
+- `results/scenarios_report.md`
