@@ -1,0 +1,36 @@
+[
+  {
+    "scenario_id": "scenario_5_max_attempts_control_flow",
+    "timestamp": "2026-12-11T15:27:30.982220+00:00",
+    "question": "באילו שפות תכנות וספריות AI אתה משתמש?",
+    "final_status": "max_attempts_reached",
+    "user_facing_response": "לא התקבלה תשובה מאושרת במסגרת מגבלת הניסיונות (3 ניסיונות). אנא נסו לנסח את השאלה מחדש.",
+    "is_mock_evaluator": true,
+    "attempts": [
+      {
+        "attempt_number": 1,
+        "candidate_answer": "אני משתמש בשפות תכנות כמו Python ו-SQL, ויש לי ידע בסיסי ב-TypeScript. בתחום ה-AI, אני עובד עם ספריות וכלים כמו OpenAI API, Gemini API, Pydantic, Gradio, PyTorch ו-LangGraph.",
+        "evaluation_completed": true,
+        "is_acceptable": false,
+        "feedback": "[בדיקת זרימת בקרה - מעריך מדומה] התשובה נדחתה באופן יזום כדי לוודא שהלולאה מבצעת שלושה ניסיונות מתוקנים ועוצרת לאחר הניסיון השלישי.",
+        "error_reason": null
+      },
+      {
+        "attempt_number": 2,
+        "candidate_answer": "אני משתמש בשפות תכנות כמו Python ו-SQL, ויש לי ידע בסיסי ב-TypeScript. בתחום ה-AI, אני עובד עם ספריות וכלים כמו OpenAI API, Gemini API, Pydantic, Gradio, PyTorch ו-LangGraph.",
+        "evaluation_completed": true,
+        "is_acceptable": false,
+        "feedback": "[בדיקת זרימת בקרה - מעריך מדומה] התשובה נדחתה באופן יזום כדי לוודא שהלולאה מבצעת שלושה ניסיונות מתוקנים ועוצרת לאחר הניסיון השלישי.",
+        "error_reason": null
+      },
+      {
+        "attempt_number": 3,
+        "candidate_answer": "אני משתמש בשפות תכנות כמו Python ו-SQL, ויש לי ידע בסיסי ב-TypeScript. בתחום ה-AI, אני עובד עם ספריות וכלים כמו OpenAI API, Gemini API, Pydantic, Gradio, PyTorch ו-LangGraph.",
+        "evaluation_completed": true,
+        "is_acceptable": false,
+        "feedback": "[בדיקת זרימת בקרה - מעריך מדומה] התשובה נדחתה באופן יזום כדי לוודא שהלולאה מבצעת שלושה ניסיונות מתוקנים ועוצרת לאחר הניסיון השלישי.",
+        "error_reason": null
+      }
+    ]
+  }
+]
